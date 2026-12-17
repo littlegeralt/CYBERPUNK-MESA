@@ -165,3 +165,37 @@ input:focus { outline: none; border-color: var(--rosa); box-shadow: 0 0 10px #ff
 }
 .navegacao .btn { min-height: 56px; }
 .navegacao .btn:disabled { opacity: 0.4; }
+
+.grade { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .grade { grid-template-columns: 1fr 1fr; } }
+
+.atributos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.atributo { border: 1px solid var(--ciano); border-radius: 12px; padding: 10px; text-align: center; }
+.atributo b { color: var(--ciano); font-size: 1.1rem; }
+.atributo .campo { margin-bottom: 8px; }
+
+.linha { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--borda); }
+.linha .nome { flex: 1; min-width: 0; }
+.linha input[type="number"] { width: 72px; min-height: 48px; text-align: center; }
+.linha input[type="checkbox"] { width: 24px; min-height: 24px; accent-color: var(--rosa); }
+.valor { min-width: 44px; text-align: center; color: var(--amarelo); font-weight: 700; }
+.tag { font-size: 0.8rem; color: var(--apagado); }
+
+.btn-rolar, .btn-sec, .btn-add {
+  min-height: 48px; padding: 0 12px; font: inherit; font-weight: 700;
+  border-radius: 10px; cursor: pointer; touch-action: manipulation;
+}
+.btn-rolar { min-width: 72px; background: transparent; color: var(--rosa); border: 1px solid var(--rosa); }
+.btn-sec { background: transparent; color: var(--apagado); border: 1px solid var(--borda); margin-top: 6px; }
+.btn-add { width: 100%; margin-top: 10px; background: transparent; color: var(--ciano); border: 1px dashed var(--ciano); }
+
+.item { border: 1px solid var(--borda); border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+.slot { border-bottom: 1px solid var(--borda); padding: 8px 0; }
+.slot summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; color: var(--amarelo); font-weight: 700; }
+
+.subtitulo { margin: 16px 0 6px; color: var(--ciano); font-size: 0.95rem; }
+.note { color: var(--apagado); font-size: 0.9rem; }
+.grav { color: var(--rosa); font-weight: 700; }
+
+.rolagem { border-left: 3px solid var(--amarelo); padding: 8px 10px; margin: 8px 0; background: #fcee0a0d; border-radius: 6px; }
+.rolagem.falha { border-color: var(--rosa); background: #ff2a6d14; }
