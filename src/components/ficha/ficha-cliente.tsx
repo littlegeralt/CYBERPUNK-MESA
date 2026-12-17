@@ -410,7 +410,9 @@ export default function FichaCliente(p: Props) {
         </div>
       </Bloco>
 
-      <Bloco titulo="Status vitais">
+            <Bloco titulo="Status vitais">
+        <Medidor rotulo="Pontos de vida" atual={Number(dados.pv_atual) || 0} max={Number(dados.pv_max) || 0} tom="auto" />
+        <Medidor rotulo="Humanidade" atual={Number(dados.humanidade) || 0} max={Number(dados.humanidade_max) || 0} tom="auto" />
         <div className="grade">
           <Editavel tabela="characters" id={id} campo="pv_atual" valor={dados.pv_atual} label="Pontos de vida (atual)" numero />
           <Editavel tabela="characters" id={id} campo="pv_max" valor={dados.pv_max} label="Pontos de vida (DE)" numero />
