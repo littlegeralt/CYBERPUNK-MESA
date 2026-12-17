@@ -11,7 +11,8 @@ import {
   type ReactNode,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { STATS, gravementeFerido } from "@/lib/regras/ficha";
+import { STATS, NOME_ATRIBUTO, gravementeFerido } from "@/lib/regras/ficha";
+import { rotuloCategoria } from "@/lib/regras/implantes";
 import { Medidor } from "@/components/ui/medidor";
 
 type Obj = Record<string, any>;
