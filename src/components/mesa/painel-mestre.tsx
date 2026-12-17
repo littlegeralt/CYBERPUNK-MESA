@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { AjusteRapido } from "@/components/mesa/ajuste-rapido";
 import { LogMesa } from "@/components/mesa/log-mesa";
+import { Medidor } from "@/components/ui/medidor";
 import { faixaPV, type FichaResumo, type CampoAjuste } from "@/lib/regras/mesa";
 
 type Props = {
@@ -129,8 +130,9 @@ export function PainelMestre({ fichasIniciais, rolagensIniciais }: Props) {
                     Hum {f.humanidade}/{f.humanidade_max}
                   </span>
                   <span>eb$ {f.eb}</span>
-                  {f.gravemente && <span className="grave-tag">Gravemente ferido</span>}
+                {f.gravemente && <span className="grave-tag">Gravemente ferido</span>}
                 </div>
+                <Medidor rotulo="Humanidade" atual={f.humanidade} max={f.humanidade_max} tom="auto" />
 
                 {aberta && (
                   <div className="carta-ajuste">
