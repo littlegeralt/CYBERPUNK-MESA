@@ -17,25 +17,36 @@ export default async function MesaLayout({ children }: { children: React.ReactNo
     .eq("id", user.id)
     .single();
 
+  const ehMestre = perfil?.papel_mesa === "mestre";
+
   return (
     <div className="shell">
       <header className="topo">
         <div>
           <span className="nome">{perfil?.nome_exibicao ?? "Sem perfil"}</span>
-          <span className="papel">{perfil?.papel_mesa === "mestre" ? "Mestre" : "Player"}</span>
+          <span className="papel">{ehMestre ? "Mestre" : "Player"}</span>
         </div>
         <LogoutButton />
       </header>
 
       <main className="conteudo">{children}</main>
 
-      <nav className="navegacao" aria-label="Navegação principal">
+      <nav
+        className="navegacao"
+        aria-label="Navegação principal"
+        style={{ gridTemplateColumns: ehMestre ? "1fr 1fr 1fr" : "1fr 1fr" }}
+      >
         <Link href="/" className="btn">
           Início
         </Link>
         <Link href="/ficha" className="btn btn-secundario">
           Ficha
         </Link>
+        {ehMestre && (
+          <Link href="/mestre" className="btn btn-secundario">
+            Mestre
+          </Link>
+        )}
       </nav>
     </div>
   );
