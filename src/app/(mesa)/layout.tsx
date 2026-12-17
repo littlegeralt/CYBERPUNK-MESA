@@ -33,9 +33,9 @@ export default async function MesaLayout({ children }: { children: React.ReactNo
         <Link href="/" className="btn">
           Início
         </Link>
-        <button className="btn btn-secundario" type="button" disabled>
-          Ficha (Etapa 3)
-        </button>
+        <Link href="/ficha" className="btn btn-secundario">
+          Ficha
+        </Link>
       </nav>
     </div>
   );
