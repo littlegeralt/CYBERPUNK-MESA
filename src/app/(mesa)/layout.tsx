@@ -1,47 +1,58 @@
-import { redirect } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { LogoutButton } from "@/components/logout-button";
-import { NavLink } from "@/components/nav-link";
 
-export default async function MesaLayout({ children }: { children: React.ReactNode }) {
+export default async function InicioPage() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login");
-
   const { data: perfil } = await supabase
     .from("profiles")
     .select("nome_exibicao, papel_mesa")
-    .eq("id", user.id)
+    .eq("id", user?.id ?? "")
     .single();
 
+  const { data: config } = await supabase
+    .from("config_mesa")
+    .select("implantes_liberadas")
+    .eq("id", 1)
+    .maybeSingle();
+
   const ehMestre = perfil?.papel_mesa === "mestre";
+  const mostrarImplantes = ehMestre || config?.implantes_liberadas === true;
 
   return (
-    <div className="shell">
-      <header className="topo">
-        <div>
-          <span className="nome">{perfil?.nome_exibicao ?? "Sem perfil"}</span>
-          <span className="papel">{ehMestre ? "Mestre" : "Player"}</span>
+    <>
+      <section className="painel">
+        <h2>Mesa de Cyberpunk RED</h2>
+        <p>
+          Olá, {perfil?.nome_exibicao ?? "jogador"}. Use a barra inferior para
+          navegar pela mesa.
+        </p>
+      </section>
+
+      <section className="painel">
+        <h2>Atalhos</h2>
+        <div className="grade">
+          <Link className="btn" href="/ficha">Minha ficha</Link>
+          <Link className="btn btn-secundario" href="/cena">Cena e mochila</Link>
+          {mostrarImplantes && (
+            <Link className="btn btn-secundario" href="/implantes">Implantes</Link>
+          )}
+          {ehMestre && (
+            <Link className="btn btn-secundario" href="/mestre">Painel do Mestre</Link>
+          )}
         </div>
-        <LogoutButton />
-      </header>
+      </section>
 
-      <main className="conteudo">{children}</main>
-
-      <nav
-        className="navegacao"
-        aria-label="Navegação principal"
-        style={{ gridTemplateColumns: `repeat(${ehMestre ? 5 : 4}, 1fr)` }}
-      >
-        <NavLink href="/">Início</NavLink>
-        <NavLink href="/ficha">Ficha</NavLink>
-        <NavLink href="/implantes">Implantes</NavLink>
-        <NavLink href="/cena">Cena</NavLink>
-        {ehMestre && <NavLink href="/mestre">Mestre</NavLink>}
-      </nav>
-    </div>
+      <section className="painel">
+        <h2>Lembrete</h2>
+        <p className="note">
+          Atributos e perícias são definidos pelo Mestre. Você pode usar os
+          botões Rolar para testar, e cada rolagem aparece no log da mesa.
+        </p>
+      </section>
+    </>
   );
 }
