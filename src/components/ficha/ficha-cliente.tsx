@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { STATS, gravementeFerido } from "@/lib/regras/ficha";
+import { Medidor } from "@/components/ui/medidor";
 
 type Obj = Record<string, any>;
 
