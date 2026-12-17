@@ -307,7 +307,7 @@ export default function FichaCliente(p: Props) {
   }, [p.rolagens]);
 
   useEffect(() => {
-    const canal = supabase
+    const canalRolagens = supabase
       .channel(`rolagens-${id}`)
       .on(
         "postgres_changes",
@@ -318,8 +318,22 @@ export default function FichaCliente(p: Props) {
         }
       )
       .subscribe();
+
+    const canalFicha = supabase
+      .channel(`ficha-sync-${id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "characters", filter: `id=eq.${id}` },
+        (payload) => {
+          const atualizada = payload.new as Obj;
+          setDados((prev) => ({ ...prev, ...atualizada }));
+        }
+      )
+      .subscribe();
+
     return () => {
-      supabase.removeChannel(canal);
+      supabase.removeChannel(canalRolagens);
+      supabase.removeChannel(canalFicha);
     };
   }, [supabase, id]);
 
