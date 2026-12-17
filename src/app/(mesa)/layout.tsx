@@ -31,19 +31,22 @@ export default async function MesaLayout({ children }: { children: React.ReactNo
 
       <main className="conteudo">{children}</main>
 
-      <nav
+            <nav
         className="navegacao"
         aria-label="Navegação principal"
-        style={{ gridTemplateColumns: ehMestre ? "1fr 1fr 1fr" : "1fr 1fr" }}
+        style={{ gridTemplateColumns: `repeat(${ehMestre ? 4 : 3}, 1fr)` }}
       >
-        <Link href="/" className="btn">
+        <Link href="/" className="btn btn-nav">
           Início
         </Link>
-        <Link href="/ficha" className="btn btn-secundario">
+        <Link href="/ficha" className="btn btn-secundario btn-nav">
           Ficha
         </Link>
+        <Link href="/implantes" className="btn btn-secundario btn-nav">
+          Implantes
+        </Link>
         {ehMestre && (
-          <Link href="/mestre" className="btn btn-secundario">
+          <Link href="/mestre" className="btn btn-secundario btn-nav">
             Mestre
           </Link>
         )}
