@@ -11,7 +11,7 @@ export default async function MesaLayout({ children }: { children: React.ReactNo
 
   if (!user) redirect("/login");
 
-  const { data: perfil } = await supabase
+  const { data: perfil, error: perfilErro } = await supabase
     .from("profiles")
     .select("nome_exibicao, papel_mesa")
     .eq("id", user.id)
@@ -27,6 +27,9 @@ export default async function MesaLayout({ children }: { children: React.ReactNo
           <span className="papel">{ehMestre ? "Mestre" : "Player"}</span>
         </div>
         <LogoutButton />
+        <div style={{ fontSize: 11, opacity: 0.75, width: "100%" }}>
+          uid: {user.id} | email: {user.email} | erro: {perfilErro?.message ?? "nenhum"}
+        </div>
       </header>
 
       <main className="conteudo">{children}</main>
