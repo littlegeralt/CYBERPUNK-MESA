@@ -6,7 +6,7 @@ export const NOME_ATRIBUTO: Record<string, string> = {
   REF: "Reflexos",
   DES: "Destreza",
   TEC: "Habilidade Técnica",
-  COOL: "Moral",
+  COOL: "Frieza",
   FVO: "Força de Vontade",
   SOR: "Sorte",
   MOV: "Movimento",
