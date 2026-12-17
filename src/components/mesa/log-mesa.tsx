@@ -6,21 +6,21 @@ import { createClient } from "@/lib/supabase/client";
 type Rolagem = {
   id: string;
   character_id: string;
-  autor_id: string;
-  origem: string;
-  atributo: string;
-  total: number;
-  dado_base: number;
-  explosoes: number[];
-  falhas: number[];
-  penalidade: number;
-  falha_critica: boolean;
-  created_at: string;
+  autor_id?: string;
+  origem?: string;
+  atributo?: string;
+  total?: number;
+  dado_base?: number;
+  explosoes?: number[];
+  falhas?: number[];
+  penalidade?: number;
+  falha_critica?: boolean;
+  created_at?: string;
 };
 
 type Props = {
   iniciais: Rolagem[];
-  nomes: Record<string, string>; // character_id -> nome do jogador
+  nomes: Record<string, string>;
 };
 
 function formatarHora(iso?: string) {
@@ -33,8 +33,12 @@ function formatarHora(iso?: string) {
 export function LogMesa({ iniciais, nomes }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const [itens, setItens] = useState<Rolagem[]>(() =>
-    (iniciais ?? []).filter((r) => Boolean(r && r.id && r.created_at))
+    (iniciais ?? []).filter((r) => Boolean(r && r.id))
   );
+
+  useEffect(() => {
+    setItens((iniciais ?? []).filter((r) => Boolean(r && r.id)));
+  }, [iniciais]);
 
   useEffect(() => {
     const canal = supabase
@@ -46,18 +50,23 @@ export function LogMesa({ iniciais, nomes }: Props) {
           const nova = payload.new as Partial<Rolagem> | undefined;
           if (!nova?.id) return;
 
-          if (nova.created_at && nova.origem) {
+          if (nova.origem !== undefined && nova.total !== undefined) {
             setItens((prev) =>
               [nova as Rolagem, ...prev.filter((r) => r.id !== nova.id)].slice(0, 50)
             );
             return;
           }
 
-          const { data } = await supabase
+          const { data, error } = await supabase
             .from("rolagens")
             .select("*")
             .eq("id", nova.id)
             .single();
+
+          if (error) {
+            console.error("Erro ao buscar rolagem no LogMesa:", error.message);
+            return;
+          }
 
           if (data) {
             setItens((prev) =>
@@ -66,7 +75,11 @@ export function LogMesa({ iniciais, nomes }: Props) {
           }
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("Status do canal Realtime log-mesa:", status);
+        }
+      });
 
     return () => {
       supabase.removeChannel(canal);
@@ -86,10 +99,11 @@ export function LogMesa({ iniciais, nomes }: Props) {
             <span className="log-hora">{formatarHora(r.created_at)}</span>
           </div>
           <div>
-            {r.origem} ({r.atributo}) = <span className="log-total">{r.total}</span>
+            {(r.origem ?? "Rolagem")} ({r.atributo ?? "-"}) ={" "}
+            <span className="log-total">{r.total ?? "-"}</span>
           </div>
           <div className="tag">
-            d10: {r.dado_base}
+            d10: {r.dado_base ?? "-"}
             {r.explosoes?.length ? ` · explosões: ${r.explosoes.join(", ")}` : ""}
             {r.falhas?.length ? ` · falha: -${r.falhas.join(", -")}` : ""}
             {r.penalidade ? ` · penalidade -${r.penalidade}` : ""}
