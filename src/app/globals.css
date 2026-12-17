@@ -303,3 +303,22 @@ input:focus { outline: none; border-color: var(--rosa); box-shadow: 0 0 10px #ff
   font-size: 1rem;
 }
 .check input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--rosa); }
+
+.imp.vez { border-color: var(--amarelo); box-shadow: 0 0 12px #fcee0a55; }
+.imp.agiu { opacity: .5; }
+
+.valor-ini { color: var(--ciano); font-weight: 700; }
+.linha-ini { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
+.linha-ini input { min-height: 48px; }
+
+.grupo { display: grid; gap: 10px; }
+
+.mochila-controles { display: flex; align-items: center; gap: 8px; }
+.mochila-controles .qtd {
+  width: 96px;
+  min-height: 52px;
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.mochila-controles .btn-ajuste { min-height: 52px; }
