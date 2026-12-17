@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { LogoutButton } from "@/components/logout-button";
+import { NavLink } from "@/components/nav-link";
 
 export default async function MesaLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -31,28 +31,16 @@ export default async function MesaLayout({ children }: { children: React.ReactNo
 
       <main className="conteudo">{children}</main>
 
-                        <nav
+      <nav
         className="navegacao"
         aria-label="Navegação principal"
         style={{ gridTemplateColumns: `repeat(${ehMestre ? 5 : 4}, 1fr)` }}
       >
-        <Link href="/" className="btn btn-nav">
-          Início
-        </Link>
-        <Link href="/ficha" className="btn btn-secundario btn-nav">
-          Ficha
-        </Link>
-        <Link href="/implantes" className="btn btn-secundario btn-nav">
-          Implantes
-        </Link>
-        <Link href="/cena" className="btn btn-secundario btn-nav">
-          Cena
-        </Link>
-        {ehMestre && (
-          <Link href="/mestre" className="btn btn-secundario btn-nav">
-            Mestre
-          </Link>
-        )}
+        <NavLink href="/">Início</NavLink>
+        <NavLink href="/ficha">Ficha</NavLink>
+        <NavLink href="/implantes">Implantes</NavLink>
+        <NavLink href="/cena">Cena</NavLink>
+        {ehMestre && <NavLink href="/mestre">Mestre</NavLink>}
       </nav>
     </div>
   );
