@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Medidor } from "@/components/ui/medidor";
 import {
   iniciativaValida,
   ordenarTurnos,
@@ -135,6 +136,11 @@ export function TurnosCliente({ ehMestre, participantes, personagens, rodada }: 
         <h2>Turnos</h2>
         <span className="tag">Rodada {rodada}</span>
       </div>
+      <Medidor
+        rotulo="Já agiram nesta rodada"
+        atual={participantes.filter((p) => p.agiu).length}
+        max={participantes.length}
+      />
 
       {erro && <div className="erro" role="alert">{erro}</div>}
 
