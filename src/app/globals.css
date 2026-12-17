@@ -247,3 +247,40 @@ input:focus { outline: none; border-color: var(--rosa); box-shadow: 0 0 10px #ff
 .log-topo { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9rem; }
 .log-hora { color: var(--apagado); font-size: 0.8rem; }
 .log-total { color: var(--amarelo); font-weight: 800; font-size: 1.1rem; }
+
+.btn-nav { min-height: 56px; padding: 8px 4px; font-size: .95rem; }
+
+.rotulo { font-size: .95rem; color: var(--ciano); margin-top: 6px; }
+
+.form { display: grid; gap: 6px; }
+.form select,
+.form textarea {
+  width: 100%;
+  background: #000;
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 1rem;
+}
+.form select { min-height: 56px; }
+.form textarea { min-height: 84px; resize: vertical; }
+.form .btn { margin-top: 10px; }
+
+.lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.imp {
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+  background: var(--painel);
+}
+.imp.liberado { border-color: var(--ciano); }
+.imp.comprado { border-color: var(--amarelo); }
+.imp.cancelado { opacity: .5; }
+.imp-topo { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.imp-custos { display: flex; gap: 14px; flex-wrap: wrap; color: var(--amarelo); font-weight: 700; }
+.acoes { display: grid; gap: 8px; }
+.btn-perigo { background: transparent; color: var(--rosa); border-color: var(--rosa); }
