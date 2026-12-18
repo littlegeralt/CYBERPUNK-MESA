@@ -24,7 +24,7 @@ type Props = {
   armors: Obj[];
   equipamentos: Obj[];
   relacoes: Obj[];
-  cyberware: Obj[];
+  implantes: Obj[];
   rolagens: Obj[];
   ehMestre: boolean;
 };
@@ -36,20 +36,6 @@ const CATEGORIAS = [
 
 const SUBESPECIALIZAVEIS = ["Idioma", "Especialista Local", "Ciência", "Tocar Instrumento"];
 
-const SLOTS: [string, string][] = [
-  ["ciberaudio", "Ciberáudio"],
-  ["equipamento_neural", "Equipamento neural"],
-  ["ciberoptico_esq", "Ciberóptico esquerdo"],
-  ["ciberoptico_dir", "Ciberóptico direito"],
-  ["ciberbraco_esq", "Ciberbraço esquerdo"],
-  ["ciberbraco_dir", "Ciberbraço direito"],
-  ["ciberperna_esq", "Ciberperna esquerda"],
-  ["ciberperna_dir", "Ciberperna direita"],
-  ["cyberware_interno", "Cyberware interno"],
-  ["cyberware_externo", "Cyberware externo"],
-  ["cibermoda", "Cibermoda"],
-  ["borgware", "Borgware"],
-];
 
 const FLUXO: [string, string][] = [
   ["origens_culturais", "Origens culturais"],
@@ -169,17 +155,15 @@ function Pericia({
   s,
   attrVal,
   onRolar,
+  travado = false,
 }: {
   s: Obj;
   attrVal: number;
   onRolar: (origem: string, atributo: string, nivel: number) => void;
+  travado?: boolean;
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [nivel, setNivel] = useState<number>(s.nivel ?? 0);
-
-  useEffect(() => {
-    setNivel(s.nivel ?? 0);
-  }, [s.nivel]);
 
   return (
     <div className="linha">
@@ -187,12 +171,13 @@ function Pericia({
         {s.nome}
         {s.multiplicador === 2 && " (x2)"}
         <div className="tag">
-          {s.atributo} {attrVal}
+          {NOME_ATRIBUTO[s.atributo] ?? s.atributo} {attrVal}
         </div>
       </div>
       <input
         type="number"
         aria-label={`Nível de ${s.nome}`}
+        disabled={travado}
         value={nivel}
         onChange={(e) => setNivel(Math.max(0, Number(e.target.value) || 0))}
         onBlur={async () => {
@@ -361,7 +346,6 @@ export default function FichaCliente(p: Props) {
   const atualiza = (campo: string, valor: any) => setDados((d) => ({ ...d, [campo]: valor }));
 
   const relacoesDo = (tipo: string) => p.relacoes.filter((r) => r.tipo === tipo);
-  const cyberDo = (slot: string) => p.cyberware.filter((c) => c.slot === slot);
 
   return (
     <AtualizaCtx.Provider value={atualiza}>
@@ -390,19 +374,19 @@ export default function FichaCliente(p: Props) {
             const campo = `attr_${s.toLowerCase()}`;
             return (
               <div className="atributo" key={s}>
-                <b>{s}</b>
-                <Editavel tabela="characters" id={id} campo={campo} valor={dados[campo]} label="Valor" numero />
+                <b>{NOME_ATRIBUTO[s]}</b>
+                <Editavel tabela="characters" id={id} campo={campo} valor={dados[campo]} label="Valor" numero travado={!p.ehMestre} />
                 {(s === "SOR" || s === "EMP") && (
                   <Editavel
                     tabela="characters"
                     id={id}
                     campo={`de_${s.toLowerCase()}`}
                     valor={dados[`de_${s.toLowerCase()}`]}
-                    label="DE"
+                    label="DE" travado={!p.ehMestre}
                     numero
                   />
                 )}
-                <button className="btn-rolar" type="button" onClick={() => rolar(`Atributo ${s}`, s, 0)}>
+                <button className="btn-rolar" type="button" onClick={() => rolar(Atributo ${NOME_ATRIBUTO[s]}, s, 0)}
                   Rolar
                 </button>
               </div>
@@ -440,7 +424,7 @@ export default function FichaCliente(p: Props) {
               .filter((s) => s.categoria === cat)
               .map((s) => (
                 <div key={s.id}>
-                  <Pericia s={s} attrVal={attr(s.atributo)} onRolar={rolar} />
+                  <Pericia s={s} attrVal={attr(s.atributo)} onRolar={rolar} travado={!p.ehMestre} />
                   {SUBESPECIALIZAVEIS.includes(s.nome) && (
                     <Editavel
                       tabela="skills"
@@ -568,24 +552,24 @@ export default function FichaCliente(p: Props) {
           ]}
         />
       </Bloco>
-
-      <Bloco titulo="Cyberware">
-        {SLOTS.map(([slot, rotulo]) => (
-          <details key={slot} className="slot">
-            <summary>{rotulo}</summary>
-            <Lista
-              tabela="cyberware_slots"
-              characterId={id}
-              inicial={cyberDo(slot)}
-              rotulo="item"
-              extra={{ slot, item: "Novo item" }}
-              colunas={[
-                { campo: "item", label: "Item" },
-                { campo: "dados", label: "Dados", area: true },
-              ]}
-            />
-          </details>
-        ))}
+      <Bloco titulo="Implantes">
+        {p.implantes.length === 0 && <p className="note">Nenhum implante instalado.</p>}
+        <ul className="lista">
+          {p.implantes.map((i) => (
+            <li key={i.id} className="imp comprado">
+              <div className="imp-topo">
+                <strong>{i.nome}</strong>
+                <span className="tag">{rotuloCategoria(i.categoria)}</span>
+              </div>
+              {i.dados && <p className="note">{i.dados}</p>}
+              <div className="tag">
+                Humanidade perdida: {i.hum_perdida}
+                {i.localizacao ? ` · ${i.localizacao}` : ""}
+              </div>
+              {i.detalhe_humanidade && <div className="tag">Rolagem: {i.detalhe_humanidade}</div>}
+            </li>
+          ))}
+        </ul>
       </Bloco>
     </AtualizaCtx.Provider>
   );
