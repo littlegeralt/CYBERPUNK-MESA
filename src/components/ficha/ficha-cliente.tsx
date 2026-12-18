@@ -36,7 +36,6 @@ const CATEGORIAS = [
 
 const SUBESPECIALIZAVEIS = ["Idioma", "Especialista Local", "Ciência", "Tocar Instrumento"];
 
-
 const FLUXO: [string, string][] = [
   ["origens_culturais", "Origens culturais"],
   ["personalidade", "Personalidade"],
@@ -54,6 +53,7 @@ const FLUXO: [string, string][] = [
   ["moda_estilo", "Moda / estilo"],
 ];
 
+// Atualiza o estado da ficha no pai quando um campo da própria ficha é salvo
 const AtualizaCtx = createContext<(campo: string, valor: any) => void>(() => {});
 
 function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -171,12 +171,12 @@ function Pericia({
         {s.nome}
         {s.multiplicador === 2 && " (x2)"}
         <div className="tag">
-          {NOME_ATRIBUTO[s.atributo] ?? s.atributo} {attrVal}
+          {(NOME_ATRIBUTO[s.atributo] ?? s.atributo) + " " + attrVal}
         </div>
       </div>
       <input
         type="number"
-        aria-label={`Nível de ${s.nome}`}
+        aria-label={"Nível de " + s.nome}
         disabled={travado}
         value={nivel}
         onChange={(e) => setNivel(Math.max(0, Number(e.target.value) || 0))}
@@ -213,10 +213,6 @@ function Lista({
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [itens, setItens] = useState<Obj[]>(inicial);
-
-  useEffect(() => {
-    setItens(inicial);
-  }, [inicial]);
 
   async function adicionar() {
     const { data, error } = await supabase
@@ -262,16 +258,16 @@ function Lista({
 
 function Rolagem({ r }: { r: Obj }) {
   const extras: string[] = [
-    ...(r.explosoes ?? []).map((d: number) => `+${d} (explosão)`),
-    ...(r.falhas ?? []).map((d: number) => `-${d} (falha)`),
+    ...(r.explosoes ?? []).map((d: number) => "+" + d + " (explosão)"),
+    ...(r.falhas ?? []).map((d: number) => "-" + d + " (falha)"),
   ];
   return (
-    <div className={`rolagem${r.falha_critica ? " falha" : ""}`}>
+    <div className={"rolagem" + (r.falha_critica ? " falha" : "")}>
       <strong>{r.origem}</strong> ({r.atributo}) = <span className="valor">{r.total}</span>
       <div className="tag">
         d10: {r.dado_base}
-        {extras.length ? ` · ${extras.join(" · ")}` : ""}
-        {r.penalidade ? ` · penalidade -${r.penalidade}` : ""}
+        {extras.length ? " · " + extras.join(" · ") : ""}
+        {r.penalidade ? " · penalidade -" + r.penalidade : ""}
         {r.falha_critica ? " · FALHA CRÍTICA" : ""}
       </div>
     </div>
@@ -286,41 +282,19 @@ export default function FichaCliente(p: Props) {
   const id = dados.id as string;
 
   useEffect(() => {
-    setDados(p.ficha);
-  }, [p.ficha]);
-
-  useEffect(() => {
-    setRolagens(p.rolagens);
-  }, [p.rolagens]);
-
-  useEffect(() => {
-    const canalRolagens = supabase
-      .channel(`rolagens-${id}`)
+    const canal = supabase
+      .channel("rolagens-" + id)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "rolagens", filter: `character_id=eq.${id}` },
+        { event: "INSERT", schema: "public", table: "rolagens", filter: "character_id=eq." + id },
         (payload) => {
           const nova = payload.new as Obj;
           setRolagens((prev) => [nova, ...prev.filter((r) => r.id !== nova.id)].slice(0, 30));
         }
       )
       .subscribe();
-
-    const canalFicha = supabase
-      .channel(`ficha-sync-${id}`)
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "characters", filter: `id=eq.${id}` },
-        (payload) => {
-          const atualizada = payload.new as Obj;
-          setDados((prev) => ({ ...prev, ...atualizada }));
-        }
-      )
-      .subscribe();
-
     return () => {
-      supabase.removeChannel(canalRolagens);
-      supabase.removeChannel(canalFicha);
+      supabase.removeChannel(canal);
     };
   }, [supabase, id]);
 
@@ -340,7 +314,7 @@ export default function FichaCliente(p: Props) {
     setRolagens((prev) => [r, ...prev.filter((x) => x.id !== r.id)].slice(0, 30));
   }
 
-  const attr = (s: string) => Number(dados[`attr_${s.toLowerCase()}`]) || 0;
+  const attr = (s: string) => Number(dados["attr_" + s.toLowerCase()]) || 0;
   const pistaGrave = gravementeFerido(Number(dados.pv_atual) || 0, Number(dados.pv_max) || 0);
   const economiaTravada = !p.ehMestre;
   const atualiza = (campo: string, valor: any) => setDados((d) => ({ ...d, [campo]: valor }));
@@ -371,7 +345,8 @@ export default function FichaCliente(p: Props) {
       <Bloco titulo="Atributos">
         <div className="atributos">
           {STATS.map((s) => {
-            const campo = `attr_${s.toLowerCase()}`;
+            const campo = "attr_" + s.toLowerCase();
+            const campoDe = "de_" + s.toLowerCase();
             return (
               <div className="atributo" key={s}>
                 <b>{NOME_ATRIBUTO[s]}</b>
@@ -380,13 +355,14 @@ export default function FichaCliente(p: Props) {
                   <Editavel
                     tabela="characters"
                     id={id}
-                    campo={`de_${s.toLowerCase()}`}
-                    valor={dados[`de_${s.toLowerCase()}`]}
-                    label="DE" travado={!p.ehMestre}
+                    campo={campoDe}
+                    valor={dados[campoDe]}
+                    label="DE"
                     numero
+                    travado={!p.ehMestre}
                   />
                 )}
-                <button className="btn-rolar" type="button" onClick={() => rolar(Atributo ${NOME_ATRIBUTO[s]}, s, 0)}
+                <button className="btn-rolar" type="button" onClick={() => rolar("Atributo " + NOME_ATRIBUTO[s], s, 0)}>
                   Rolar
                 </button>
               </div>
@@ -395,7 +371,7 @@ export default function FichaCliente(p: Props) {
         </div>
       </Bloco>
 
-            <Bloco titulo="Status vitais">
+      <Bloco titulo="Status vitais">
         <Medidor rotulo="Pontos de vida" atual={Number(dados.pv_atual) || 0} max={Number(dados.pv_max) || 0} tom="auto" />
         <Medidor rotulo="Humanidade" atual={Number(dados.humanidade) || 0} max={Number(dados.humanidade_max) || 0} tom="auto" />
         <div className="grade">
@@ -431,7 +407,7 @@ export default function FichaCliente(p: Props) {
                       id={s.id}
                       campo="subespecializacoes"
                       valor={s.subespecializacoes}
-                      label={`Especializações de ${s.nome}`}
+                      label={"Especializações de " + s.nome}
                       area
                     />
                   )}
@@ -552,6 +528,7 @@ export default function FichaCliente(p: Props) {
           ]}
         />
       </Bloco>
+
       <Bloco titulo="Implantes">
         {p.implantes.length === 0 && <p className="note">Nenhum implante instalado.</p>}
         <ul className="lista">
@@ -564,7 +541,7 @@ export default function FichaCliente(p: Props) {
               {i.dados && <p className="note">{i.dados}</p>}
               <div className="tag">
                 Humanidade perdida: {i.hum_perdida}
-                {i.localizacao ? ` · ${i.localizacao}` : ""}
+                {i.localizacao ? " · " + i.localizacao : ""}
               </div>
               {i.detalhe_humanidade && <div className="tag">Rolagem: {i.detalhe_humanidade}</div>}
             </li>
