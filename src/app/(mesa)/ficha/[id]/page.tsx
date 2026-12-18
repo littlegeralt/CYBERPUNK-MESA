@@ -15,7 +15,6 @@ export default async function FichaPage({
   } = await supabase.auth.getUser();
   if (!user) notFound();
 
-  // O RLS decide o que aparece: o dono vê a própria ficha e o Mestre vê todas
   const { data: ficha } = await supabase
     .from("characters")
     .select("*")
@@ -29,18 +28,14 @@ export default async function FichaPage({
     .eq("id", user.id)
     .single();
 
-  const [skills, weapons, armors, equipamentos, relacoes, implantes, rolagens] =
+  const [skills, weapons, armors, equipamentos, relacoes, cyberware, rolagens] =
     await Promise.all([
       supabase.from("skills").select("*").eq("character_id", id).order("nome"),
       supabase.from("weapons").select("*").eq("character_id", id).order("ordem"),
       supabase.from("armors").select("*").eq("character_id", id).order("ordem"),
       supabase.from("equipamentos").select("*").eq("character_id", id).order("ordem"),
       supabase.from("relacoes").select("*").eq("character_id", id).order("ordem"),
-      supabase
-        .from("character_implants")
-        .select("id, character_id, nome, categoria, localizacao, dados, eb_pago, hum_perdida, detalhe_humanidade")
-        .eq("character_id", id)
-        .order("instalado_em", { ascending: true }),
+      supabase.from("cyberware_slots").select("*").eq("character_id", id).order("ordem"),
       supabase
         .from("rolagens")
         .select("*")
@@ -57,7 +52,7 @@ export default async function FichaPage({
       armors={armors.data ?? []}
       equipamentos={equipamentos.data ?? []}
       relacoes={relacoes.data ?? []}
-      implantes={implantes.data ?? []}
+      cyberware={cyberware.data ?? []}
       rolagens={rolagens.data ?? []}
       ehMestre={perfil?.papel_mesa === "mestre"}
     />
