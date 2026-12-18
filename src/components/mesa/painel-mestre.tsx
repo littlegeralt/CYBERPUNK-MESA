@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { AjusteRapido } from "@/components/mesa/ajuste-rapido";
 import { LogMesa } from "@/components/mesa/log-mesa";
-import { Medidor } from "@/components/ui/medidor";
 import { faixaPV, type FichaResumo, type CampoAjuste } from "@/lib/regras/mesa";
 
 type Props = {
@@ -22,10 +21,23 @@ export function PainelMestre({ fichasIniciais, rolagensIniciais }: Props) {
     [fichas]
   );
 
-  // Atualiza uma ficha quando ela muda no banco (PV, Humanidade, eb$, gravemente ferido)
+  const recarregarResumo = useCallback(async () => {
+    const { data, error } = await supabase.rpc("resumo_mesa");
+    if (!error && Array.isArray(data)) {
+      setFichas(data as FichaResumo[]);
+    }
+  }, [supabase]);
+
   useEffect(() => {
     const canal = supabase
       .channel("painel-mestre")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "characters" },
+        () => {
+          void recarregarResumo();
+        }
+      )
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "characters" },
@@ -36,15 +48,15 @@ export function PainelMestre({ fichasIniciais, rolagensIniciais }: Props) {
               f.character_id === nova.id
                 ? {
                     ...f,
-                    nome: nova.nome,
-                    papel: nova.papel,
-                    pv_atual: nova.pv_atual,
-                    pv_max: nova.pv_max,
-                    gravemente: nova.vitais_gravemente_ferido,
-                    humanidade: nova.humanidade,
-                    humanidade_max: nova.humanidade_max,
-                    eb: nova.eb,
-                    atualizado_em: nova.updated_at,
+                    nome: nova.nome ?? f.nome,
+                    papel: nova.papel ?? f.papel,
+                    pv_atual: nova.pv_atual ?? f.pv_atual,
+                    pv_max: nova.pv_max ?? f.pv_max,
+                    gravemente: Boolean(nova.vitais_gravemente_ferido),
+                    humanidade: nova.humanidade ?? f.humanidade,
+                    humanidade_max: nova.humanidade_max ?? f.humanidade_max,
+                    eb: nova.eb ?? f.eb,
+                    atualizado_em: nova.updated_at ?? f.atualizado_em,
                   }
                 : f
             )
@@ -56,10 +68,9 @@ export function PainelMestre({ fichasIniciais, rolagensIniciais }: Props) {
     return () => {
       supabase.removeChannel(canal);
     };
-  }, [supabase]);
+  }, [supabase, recarregarResumo]);
 
-  // Aplica o valor retornado pelo servidor na carta correspondente
-  const aplicar = useCallback((characterId: string, campo: CampoAjuste, novo: number) => {
+  function aplicar(characterId: string, campo: CampoAjuste, novo: number) {
     setFichas((prev) =>
       prev.map((f) => {
         if (f.character_id !== characterId) return f;
@@ -68,7 +79,7 @@ export function PainelMestre({ fichasIniciais, rolagensIniciais }: Props) {
         return { ...f, eb: novo };
       })
     );
-  }, []);
+  }
 
   if (fichas.length === 0) {
     return (
@@ -86,13 +97,11 @@ export function PainelMestre({ fichasIniciais, rolagensIniciais }: Props) {
         <ul className="cartas">
           {fichas.map((f) => {
             const faixa = faixaPV(f.pv_atual, f.pv_max);
+            const pct = f.pv_max > 0 ? Math.max(0, Math.min(100, (f.pv_atual / f.pv_max) * 100)) : 0;
             const aberta = abertaId === f.character_id;
 
             return (
-              <li
-                key={f.character_id}
-                className={`carta ${faixa}${f.gravemente ? " grave" : ""}`}
-              >
+              <li key={f.character_id} className={`carta ${faixa}${f.gravemente ? " grave" : ""}`}>
                 <button
                   className="carta-topo"
                   type="button"
@@ -111,7 +120,9 @@ export function PainelMestre({ fichasIniciais, rolagensIniciais }: Props) {
                   </div>
                 </button>
 
-                <Medidor rotulo="Pontos de vida" atual={f.pv_atual} max={f.pv_max} tom="auto" />
+                <div className="barra" aria-hidden="true">
+                  <i style={{ width: `${pct}%` }} />
+                </div>
 
                 <div className="carta-resumo">
                   <span>
@@ -120,8 +131,6 @@ export function PainelMestre({ fichasIniciais, rolagensIniciais }: Props) {
                   <span>eb$ {f.eb}</span>
                   {f.gravemente && <span className="grave-tag">Gravemente ferido</span>}
                 </div>
-
-                <Medidor rotulo="Humanidade" atual={f.humanidade} max={f.humanidade_max} tom="auto" />
 
                 {aberta && (
                   <div className="carta-ajuste">
