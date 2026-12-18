@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Medidor } from "@/components/ui/medidor";
 import {
   CATEGORIAS_IMPLANTE,
   FORMATO_HUMANIDADE,
@@ -17,7 +16,6 @@ import {
 
 type Props = {
   ehMestre: boolean;
-  implantesLiberadas: boolean;
   catalogo: Catalogo[];
   personagens: Personagem[];
   ofertas: Oferta[];
@@ -30,7 +28,6 @@ type Resultado = { error: { message: string } | null };
 
 export function ImplantesCliente({
   ehMestre,
-  implantesLiberadas,
   catalogo,
   personagens,
   ofertas,
@@ -73,60 +70,17 @@ export function ImplantesCliente({
     else router.refresh();
   }
 
-  async function alternarAcesso() {
-    setErro(null);
-    setOcupado("acesso");
-    const { error } = await supabase
-      .from("config_mesa")
-      .update({ implantes_liberadas: !implantesLiberadas })
-      .eq("id", 1);
-    setOcupado(null);
-    if (error) setErro(error.message);
-    else router.refresh();
-  }
-
-  async function apagarCatalogo(c: Catalogo) {
-    const pergunta =
-      "Apagar \"" + c.nome + "\" do catálogo? Ofertas ainda não compradas também serão removidas.";
-    if (!window.confirm(pergunta)) return;
-    setErro(null);
-    setOcupado("apagar:" + c.id);
-    const { error } = await supabase.rpc("apagar_implante_catalogo", { p_catalogo_id: c.id });
-    setOcupado(null);
-    if (error) setErro(error.message);
-    else router.refresh();
-  }
-
   const comprar = (o: Oferta) =>
-    executar("comprar:" + o.id, () => supabase.rpc("comprar_implante", { p_offer_id: o.id }));
+    executar(`comprar:${o.id}`, () => supabase.rpc("comprar_implante", { p_offer_id: o.id }));
 
   const mudarStatus = (o: Oferta, status: Oferta["status"]) =>
-    executar("status:" + o.id, () =>
+    executar(`status:${o.id}`, () =>
       supabase.from("implant_offers").update({ status }).eq("id", o.id)
     );
 
   return (
     <>
       {erro && <div className="erro" role="alert">{erro}</div>}
-
-      {ehMestre && (
-        <section className="painel">
-          <h2>Acesso dos players</h2>
-          <p className="note">
-            {implantesLiberadas
-              ? "A aba Implantes está liberada: os players veem o catálogo e podem comprar."
-              : "A aba Implantes está bloqueada: os players não veem nem compram implantes."}
-          </p>
-          <button
-            className={implantesLiberadas ? "btn btn-perigo" : "btn"}
-            type="button"
-            disabled={ocupado !== null}
-            onClick={alternarAcesso}
-          >
-            {implantesLiberadas ? "Bloquear aba para os players" : "Liberar aba para os players"}
-          </button>
-        </section>
-      )}
 
       {!ehMestre &&
         (meu ? (
@@ -138,7 +92,6 @@ export function ImplantesCliente({
                 {meu.humanidade}/{meu.humanidade_max}
               </strong>
             </p>
-            <Medidor rotulo="Humanidade" atual={meu.humanidade} max={meu.humanidade_max} tom="auto" />
           </section>
         ) : (
           <section className="painel">
@@ -158,7 +111,7 @@ export function ImplantesCliente({
             const nomeDono = nomes[o.character_id] ?? perPorId[o.character_id]?.nome ?? "Personagem";
 
             return (
-              <li key={o.id} className={"imp " + o.status}>
+              <li key={o.id} className={`imp ${o.status}`}>
                 <div className="imp-topo">
                   <strong>{c.nome}</strong>
                   <span className="tag">{rotuloCategoria(c.categoria)}</span>
@@ -204,11 +157,11 @@ export function ImplantesCliente({
                     disabled={semEb || ocupado !== null}
                     onClick={() => comprar(o)}
                   >
-                    {ocupado === "comprar:" + o.id
+                    {ocupado === `comprar:${o.id}`
                       ? "Comprando..."
                       : semEb
                       ? "eb$ insuficientes"
-                      : "Comprar por " + o.preco_eb + " eb$"}
+                      : `Comprar por ${o.preco_eb} eb$`}
                   </button>
                 )}
               </li>
@@ -228,7 +181,7 @@ export function ImplantesCliente({
                 <span className="tag">{rotuloCategoria(i.categoria)}</span>
               </div>
               <div className="tag">
-                {ehMestre ? (nomes[i.character_id] ?? "Personagem") + " · " : ""}
+                {ehMestre ? `${nomes[i.character_id] ?? "Personagem"} · ` : ""}
                 eb$ pago {i.eb_pago} · Humanidade perdida {i.hum_perdida}
               </div>
               {i.detalhe_humanidade && <div className="tag">Rolagem: {i.detalhe_humanidade}</div>}
@@ -268,14 +221,6 @@ export function ImplantesCliente({
                     <div className="tag">
                       eb$ {c.custo_eb} · Humanidade {c.custo_humanidade}
                     </div>
-                    <button
-                      className="btn btn-perigo"
-                      type="button"
-                      disabled={ocupado !== null}
-                      onClick={() => apagarCatalogo(c)}
-                    >
-                      {ocupado === "apagar:" + c.id ? "Apagando..." : "Apagar item"}
-                    </button>
                   </li>
                 ))}
               </ul>
@@ -451,4 +396,3 @@ function NovoItemCatalogo({
     </form>
   );
 }
-
