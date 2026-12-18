@@ -17,23 +17,8 @@ export default async function ImplantesPage() {
     .single();
   const ehMestre = perfil?.papel_mesa === "mestre";
 
-  const { data: config } = await supabase
-    .from("config_mesa")
-    .select("implantes_liberadas")
-    .eq("id", 1)
-    .maybeSingle();
-  const liberadas = config?.implantes_liberadas === true;
-
-  // Bloqueio no servidor: o player nem recebe o catálogo quando a aba está fechada
-  if (!ehMestre && !liberadas) {
-    return (
-      <section className="painel">
-        <h2>Implantes</h2>
-        <p className="note">A aba Implantes está bloqueada pelo Mestre no momento.</p>
-      </section>
-    );
-  }
-
+  // Para o player, o RLS devolve só a própria ficha e as próprias ofertas.
+  // Para o Mestre, devolve tudo.
   const [catalogo, personagens, ofertas, instalados, perfis] = await Promise.all([
     supabase
       .from("implant_catalog")
@@ -66,7 +51,6 @@ export default async function ImplantesPage() {
   return (
     <ImplantesCliente
       ehMestre={ehMestre}
-      implantesLiberadas={liberadas}
       catalogo={(catalogo.data ?? []) as Catalogo[]}
       personagens={pers}
       ofertas={(ofertas.data ?? []) as Oferta[]}
