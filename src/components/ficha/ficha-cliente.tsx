@@ -11,9 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { STATS, NOME_ATRIBUTO, gravementeFerido } from "@/lib/regras/ficha";
-import { rotuloCategoria } from "@/lib/regras/implantes";
-import { Medidor } from "@/components/ui/medidor";
+import { STATS, gravementeFerido } from "@/lib/regras/ficha";
 
 type Obj = Record<string, any>;
 
@@ -24,7 +22,7 @@ type Props = {
   armors: Obj[];
   equipamentos: Obj[];
   relacoes: Obj[];
-  implantes: Obj[];
+  cyberware: Obj[];
   rolagens: Obj[];
   ehMestre: boolean;
 };
@@ -35,6 +33,21 @@ const CATEGORIAS = [
 ];
 
 const SUBESPECIALIZAVEIS = ["Idioma", "Especialista Local", "Ciência", "Tocar Instrumento"];
+
+const SLOTS: [string, string][] = [
+  ["ciberaudio", "Ciberáudio"],
+  ["equipamento_neural", "Equipamento neural"],
+  ["ciberoptico_esq", "Ciberóptico esquerdo"],
+  ["ciberoptico_dir", "Ciberóptico direito"],
+  ["ciberbraco_esq", "Ciberbraço esquerdo"],
+  ["ciberbraco_dir", "Ciberbraço direito"],
+  ["ciberperna_esq", "Ciberperna esquerda"],
+  ["ciberperna_dir", "Ciberperna direita"],
+  ["cyberware_interno", "Cyberware interno"],
+  ["cyberware_externo", "Cyberware externo"],
+  ["cibermoda", "Cibermoda"],
+  ["borgware", "Borgware"],
+];
 
 const FLUXO: [string, string][] = [
   ["origens_culturais", "Origens culturais"],
@@ -53,7 +66,6 @@ const FLUXO: [string, string][] = [
   ["moda_estilo", "Moda / estilo"],
 ];
 
-// Atualiza o estado da ficha no pai quando um campo da própria ficha é salvo
 const AtualizaCtx = createContext<(campo: string, valor: any) => void>(() => {});
 
 function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -155,15 +167,17 @@ function Pericia({
   s,
   attrVal,
   onRolar,
-  travado = false,
 }: {
   s: Obj;
   attrVal: number;
   onRolar: (origem: string, atributo: string, nivel: number) => void;
-  travado?: boolean;
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [nivel, setNivel] = useState<number>(s.nivel ?? 0);
+
+  useEffect(() => {
+    setNivel(s.nivel ?? 0);
+  }, [s.nivel]);
 
   return (
     <div className="linha">
@@ -171,13 +185,12 @@ function Pericia({
         {s.nome}
         {s.multiplicador === 2 && " (x2)"}
         <div className="tag">
-          {(NOME_ATRIBUTO[s.atributo] ?? s.atributo) + " " + attrVal}
+          {s.atributo} {attrVal}
         </div>
       </div>
       <input
         type="number"
-        aria-label={"Nível de " + s.nome}
-        disabled={travado}
+        aria-label={`Nível de ${s.nome}`}
         value={nivel}
         onChange={(e) => setNivel(Math.max(0, Number(e.target.value) || 0))}
         onBlur={async () => {
@@ -213,6 +226,10 @@ function Lista({
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [itens, setItens] = useState<Obj[]>(inicial);
+
+  useEffect(() => {
+    setItens(inicial);
+  }, [inicial]);
 
   async function adicionar() {
     const { data, error } = await supabase
@@ -258,16 +275,16 @@ function Lista({
 
 function Rolagem({ r }: { r: Obj }) {
   const extras: string[] = [
-    ...(r.explosoes ?? []).map((d: number) => "+" + d + " (explosão)"),
-    ...(r.falhas ?? []).map((d: number) => "-" + d + " (falha)"),
+    ...(r.explosoes ?? []).map((d: number) => `+${d} (explosão)`),
+    ...(r.falhas ?? []).map((d: number) => `-${d} (falha)`),
   ];
   return (
-    <div className={"rolagem" + (r.falha_critica ? " falha" : "")}>
+    <div className={`rolagem${r.falha_critica ? " falha" : ""}`}>
       <strong>{r.origem}</strong> ({r.atributo}) = <span className="valor">{r.total}</span>
       <div className="tag">
         d10: {r.dado_base}
-        {extras.length ? " · " + extras.join(" · ") : ""}
-        {r.penalidade ? " · penalidade -" + r.penalidade : ""}
+        {extras.length ? ` · ${extras.join(" · ")}` : ""}
+        {r.penalidade ? ` · penalidade -${r.penalidade}` : ""}
         {r.falha_critica ? " · FALHA CRÍTICA" : ""}
       </div>
     </div>
@@ -282,19 +299,41 @@ export default function FichaCliente(p: Props) {
   const id = dados.id as string;
 
   useEffect(() => {
-    const canal = supabase
-      .channel("rolagens-" + id)
+    setDados(p.ficha);
+  }, [p.ficha]);
+
+  useEffect(() => {
+    setRolagens(p.rolagens);
+  }, [p.rolagens]);
+
+  useEffect(() => {
+    const canalRolagens = supabase
+      .channel(`rolagens-${id}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "rolagens", filter: "character_id=eq." + id },
+        { event: "INSERT", schema: "public", table: "rolagens", filter: `character_id=eq.${id}` },
         (payload) => {
           const nova = payload.new as Obj;
           setRolagens((prev) => [nova, ...prev.filter((r) => r.id !== nova.id)].slice(0, 30));
         }
       )
       .subscribe();
+
+    const canalFicha = supabase
+      .channel(`ficha-sync-${id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "characters", filter: `id=eq.${id}` },
+        (payload) => {
+          const atualizada = payload.new as Obj;
+          setDados((prev) => ({ ...prev, ...atualizada }));
+        }
+      )
+      .subscribe();
+
     return () => {
-      supabase.removeChannel(canal);
+      supabase.removeChannel(canalRolagens);
+      supabase.removeChannel(canalFicha);
     };
   }, [supabase, id]);
 
@@ -314,12 +353,13 @@ export default function FichaCliente(p: Props) {
     setRolagens((prev) => [r, ...prev.filter((x) => x.id !== r.id)].slice(0, 30));
   }
 
-  const attr = (s: string) => Number(dados["attr_" + s.toLowerCase()]) || 0;
+  const attr = (s: string) => Number(dados[`attr_${s.toLowerCase()}`]) || 0;
   const pistaGrave = gravementeFerido(Number(dados.pv_atual) || 0, Number(dados.pv_max) || 0);
   const economiaTravada = !p.ehMestre;
   const atualiza = (campo: string, valor: any) => setDados((d) => ({ ...d, [campo]: valor }));
 
   const relacoesDo = (tipo: string) => p.relacoes.filter((r) => r.tipo === tipo);
+  const cyberDo = (slot: string) => p.cyberware.filter((c) => c.slot === slot);
 
   return (
     <AtualizaCtx.Provider value={atualiza}>
@@ -345,24 +385,22 @@ export default function FichaCliente(p: Props) {
       <Bloco titulo="Atributos">
         <div className="atributos">
           {STATS.map((s) => {
-            const campo = "attr_" + s.toLowerCase();
-            const campoDe = "de_" + s.toLowerCase();
+            const campo = `attr_${s.toLowerCase()}`;
             return (
               <div className="atributo" key={s}>
-                <b>{NOME_ATRIBUTO[s]}</b>
-                <Editavel tabela="characters" id={id} campo={campo} valor={dados[campo]} label="Valor" numero travado={!p.ehMestre} />
+                <b>{s}</b>
+                <Editavel tabela="characters" id={id} campo={campo} valor={dados[campo]} label="Valor" numero />
                 {(s === "SOR" || s === "EMP") && (
                   <Editavel
                     tabela="characters"
                     id={id}
-                    campo={campoDe}
-                    valor={dados[campoDe]}
+                    campo={`de_${s.toLowerCase()}`}
+                    valor={dados[`de_${s.toLowerCase()}`]}
                     label="DE"
                     numero
-                    travado={!p.ehMestre}
                   />
                 )}
-                <button className="btn-rolar" type="button" onClick={() => rolar("Atributo " + NOME_ATRIBUTO[s], s, 0)}>
+                <button className="btn-rolar" type="button" onClick={() => rolar(`Atributo ${s}`, s, 0)}>
                   Rolar
                 </button>
               </div>
@@ -372,8 +410,6 @@ export default function FichaCliente(p: Props) {
       </Bloco>
 
       <Bloco titulo="Status vitais">
-        <Medidor rotulo="Pontos de vida" atual={Number(dados.pv_atual) || 0} max={Number(dados.pv_max) || 0} tom="auto" />
-        <Medidor rotulo="Humanidade" atual={Number(dados.humanidade) || 0} max={Number(dados.humanidade_max) || 0} tom="auto" />
         <div className="grade">
           <Editavel tabela="characters" id={id} campo="pv_atual" valor={dados.pv_atual} label="Pontos de vida (atual)" numero />
           <Editavel tabela="characters" id={id} campo="pv_max" valor={dados.pv_max} label="Pontos de vida (DE)" numero />
@@ -400,14 +436,14 @@ export default function FichaCliente(p: Props) {
               .filter((s) => s.categoria === cat)
               .map((s) => (
                 <div key={s.id}>
-                  <Pericia s={s} attrVal={attr(s.atributo)} onRolar={rolar} travado={!p.ehMestre} />
+                  <Pericia s={s} attrVal={attr(s.atributo)} onRolar={rolar} />
                   {SUBESPECIALIZAVEIS.includes(s.nome) && (
                     <Editavel
                       tabela="skills"
                       id={s.id}
                       campo="subespecializacoes"
                       valor={s.subespecializacoes}
-                      label={"Especializações de " + s.nome}
+                      label={`Especializações de ${s.nome}`}
                       area
                     />
                   )}
@@ -529,24 +565,23 @@ export default function FichaCliente(p: Props) {
         />
       </Bloco>
 
-      <Bloco titulo="Implantes">
-        {p.implantes.length === 0 && <p className="note">Nenhum implante instalado.</p>}
-        <ul className="lista">
-          {p.implantes.map((i) => (
-            <li key={i.id} className="imp comprado">
-              <div className="imp-topo">
-                <strong>{i.nome}</strong>
-                <span className="tag">{rotuloCategoria(i.categoria)}</span>
-              </div>
-              {i.dados && <p className="note">{i.dados}</p>}
-              <div className="tag">
-                Humanidade perdida: {i.hum_perdida}
-                {i.localizacao ? " · " + i.localizacao : ""}
-              </div>
-              {i.detalhe_humanidade && <div className="tag">Rolagem: {i.detalhe_humanidade}</div>}
-            </li>
-          ))}
-        </ul>
+      <Bloco titulo="Cyberware">
+        {SLOTS.map(([slot, rotulo]) => (
+          <details key={slot} className="slot">
+            <summary>{rotulo}</summary>
+            <Lista
+              tabela="cyberware_slots"
+              characterId={id}
+              inicial={cyberDo(slot)}
+              rotulo="item"
+              extra={{ slot, item: "Novo item" }}
+              colunas={[
+                { campo: "item", label: "Item" },
+                { campo: "dados", label: "Dados", area: true },
+              ]}
+            />
+          </details>
+        ))}
       </Bloco>
     </AtualizaCtx.Provider>
   );
